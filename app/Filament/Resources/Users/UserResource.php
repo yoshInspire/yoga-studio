@@ -138,8 +138,16 @@ class UserResource extends Resource
                         Toggle::make('mailings_subscribed')
                             ->label('Получает рассылки')
                             ->default(true)
+                            // В базе дата отказа, а `mailings_subscribed` — аксессор, которого нет
+                            // в `attributesToArray()`: без этого карточка открывалась с выключенным
+                            // переключателем, и сохранение карточки отписывало клиента (29.11.2026).
+                            ->afterStateHydrated(function (Toggle $component, ?User $record): void {
+                                if ($record !== null) {
+                                    $component->state($record->isSubscribedToMailings());
+                                }
+                            })
                             ->visible(fn (Get $get): bool => $get('role') === UserRole::Client->value)
-                            ->helperText('Анонс расписания на неделю, новости, объявления, поздравления. Письма о записях клиента, отмене занятия и абонементе приходят всегда — от них отписаться нельзя. Клиент управляет этим сам: ссылкой в подвале письма или в личном кабинете.'),
+                            ->helperText('Анонс расписания на неделю, новости, объявления, поздравления. Письма о записях клиента, отмене занятия и абонементе приходят всегда — от них отписаться нельзя. Клиент управляет этим и сам: ссылкой в подвале письма или в личном кабинете. Если клиент отписался сам, включайте снова только с его согласия.'),
                         Select::make('role')
                             ->label('Роль')
                             ->options(collect(UserRole::cases())->mapWithKeys(
